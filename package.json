@@ -1,0 +1,178 @@
+{
+  "name": "claude-usage-statusbar",
+  "displayName": "Claude Usage Statusbar",
+  "description": "Zeigt 5-Stunden- und Wochenlimit von Claude Code als Balken in der Statusleiste, zählt die Tokens pro Session und warnt bei ineffizienter Nutzung.",
+  "version": "0.1.0",
+  "publisher": "eduardkaufmann",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eduardkaufmann/claude-usage-statusbar.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "usage",
+    "limit",
+    "tokens",
+    "statusbar"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "claudeUsage.openDashboard",
+        "title": "Dashboard öffnen",
+        "category": "Claude Usage"
+      },
+      {
+        "command": "claudeUsage.refresh",
+        "title": "Jetzt aktualisieren",
+        "category": "Claude Usage"
+      },
+      {
+        "command": "claudeUsage.resetSession",
+        "title": "Session-Zähler zurücksetzen",
+        "category": "Claude Usage"
+      },
+      {
+        "command": "claudeUsage.efficiencyActions",
+        "title": "Effizienz-Hinweise anzeigen",
+        "category": "Claude Usage"
+      },
+      {
+        "command": "claudeUsage.copyClear",
+        "title": "/clear in Zwischenablage kopieren",
+        "category": "Claude Usage"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Usage Statusbar",
+      "properties": {
+        "claudeUsage.source": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "api",
+            "local"
+          ],
+          "enumDescriptions": [
+            "Echte Werte über die Claude-API, sonst lokale Schätzung",
+            "Nur echte Werte über die Claude-API",
+            "Nur lokale Schätzung aus den Session-Logs"
+          ],
+          "default": "auto",
+          "description": "Datenquelle für 5-Stunden- und Wochenlimit."
+        },
+        "claudeUsage.pollIntervalSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 30,
+          "description": "Wie oft die Limits abgefragt werden (Sekunden)."
+        },
+        "claudeUsage.contextWindow": {
+          "type": "number",
+          "default": 200000,
+          "description": "Größe des Kontextfensters in Tokens (für die Effizienz-Bewertung)."
+        },
+        "claudeUsage.local.fiveHourTokenLimit": {
+          "type": "number",
+          "default": 6000000,
+          "description": "Nur lokale Schätzung: angenommenes Budget pro 5-Stunden-Fenster in gewichtete Tokens (Preisäquivalent: Output ×5, Cache-Write ×1,25, Cache-Read ×0,1). Standard kalibriert auf Pro mit Opus."
+        },
+        "claudeUsage.local.weeklyTokenLimit": {
+          "type": "number",
+          "default": 85000000,
+          "description": "Nur lokale Schätzung: angenommenes Budget pro Woche in gewichtete Tokens (Preisäquivalent: Output ×5, Cache-Write ×1,25, Cache-Read ×0,1). Standard kalibriert auf Pro mit Opus."
+        },
+        "claudeUsage.thresholds.warn": {
+          "type": "number",
+          "default": 60,
+          "description": "Ab diesem Prozentwert wird ein Balken gelb."
+        },
+        "claudeUsage.thresholds.danger": {
+          "type": "number",
+          "default": 85,
+          "description": "Ab diesem Prozentwert wird ein Balken rot."
+        },
+        "claudeUsage.barWidth": {
+          "type": "number",
+          "default": 8,
+          "minimum": 4,
+          "maximum": 20,
+          "description": "Breite der Balken in der Statusleiste (Zeichen)."
+        },
+        "claudeUsage.barStyle": {
+          "type": "string",
+          "enum": [
+            "blocks",
+            "smooth",
+            "pills",
+            "line"
+          ],
+          "enumDescriptions": [
+            "████▓░░░ – halbe Schritte, funktioniert mit jeder Schrift (Standard)",
+            "████▋░░░ – Achtel-Schritte, sehr fein (braucht passende Schrift)",
+            "▰▰▰▰▱▱▱▱",
+            "━━━━────"
+          ],
+          "default": "blocks",
+          "description": "Optik der Balken in der Statusleiste."
+        },
+        "claudeUsage.showTokens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Tokens der aktuellen Session anzeigen."
+        },
+        "claudeUsage.showEfficiency": {
+          "type": "boolean",
+          "default": true,
+          "description": "Effizienz-Icon anzeigen."
+        },
+        "claudeUsage.animateWarning": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn-Icon pulsieren lassen, wenn die Session ineffizient ist."
+        },
+        "claudeUsage.efficiencyNotifications": {
+          "type": "boolean",
+          "default": true,
+          "description": "Einmalige Warnung einblenden, wenn die Session ineffizient wird."
+        },
+        "claudeUsage.claudeHome": {
+          "type": "string",
+          "default": "",
+          "description": "Pfad zum Claude-Datenordner. Leer = ~/.claude (bzw. $CLAUDE_CONFIG_DIR)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "icon": "node scripts/make-icon.mjs",
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "npm run build -- --production"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.28.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.0.0"
+  }
+}
